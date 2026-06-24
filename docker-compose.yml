@@ -1,0 +1,30 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    ports: ["11434:11434"]
+    volumes: ["ollama:/root/.ollama"]
+    # CPU-only on the TJMS machine: no GPU reservation. Pull the model once with:
+    #   docker compose exec ollama ollama pull deepseek-coder:6.7b
+
+  roslyn:
+    build: ./roslyn-extractor
+    volumes:
+      - ./data:/data
+      - ./out:/out
+    # On-demand reference extraction:
+    #   docker compose run --rm roslyn /data/module /out/ast_roslyn.json
+
+  orchestrator:
+    build:
+      context: .
+      dockerfile: Dockerfile.orchestrator
+    env_file: [.env]
+    depends_on: [ollama]
+    volumes:
+      - ./data:/app/data
+      - ./out:/app/out
+    # Run the experiment:
+    #   docker compose run --rm orchestrator
+
+volumes:
+  ollama:
